@@ -1,5 +1,3 @@
-//! Adds support for the IMAP LIST-STATUS extension specified in [RFC
-//! 5819](https://tools.ietf.org/html/rfc5819).
 
 use crate::client::{validate_str, Session};
 use crate::error::{Error, ParseError, Result};
@@ -11,10 +9,6 @@ use std::collections::VecDeque;
 use std::io::{Read, Write};
 use std::slice::Iter;
 
-/// A wrapper for one or more [`Name`] responses paired with optional [`Mailbox`] responses.
-///
-/// This structure represents responses to a LIST-STATUS command, as implemented in
-/// [`Session::list_status`]. See [RFC 5819, section 2](https://tools.ietf.org/html/rfc5819.html#section-2).
 #[self_referencing]
 pub struct ExtendedNames {
     data: Vec<u8>,
@@ -24,135 +18,29 @@ pub struct ExtendedNames {
 }
 
 impl ExtendedNames {
-    /// Parse one or more LIST-STATUS responses from a response buffer
+    
     pub(crate) fn parse(
         owned: Vec<u8>,
         unsolicited: &mut VecDeque<UnsolicitedResponse>,
-    ) -> core::result::Result<Self, Error> {
-        ExtendedNamesTryBuilder {
-            data: owned,
-            extended_names_builder: |input| {
-                let mut lines: &[u8] = input;
-                let mut names = Vec::new();
-                let mut current_name: Option<Name<'_>> = None;
-                let mut current_mailbox: Option<Mailbox> = None;
+    ) -> core::result::Result<Self, Error> { panic!("STUB: not implemented") }
 
-                loop {
-                    if lines.is_empty() {
-                        if let Some(cur_name) = current_name {
-                            names.push((cur_name, current_mailbox));
-                        }
-                        break;
-                    }
+    pub fn iter(&self) -> Iter<'_, (Name<'_>, Option<Mailbox>)> { panic!("STUB: not implemented") }
 
-                    match imap_proto::parser::parse_response(lines) {
-                        Ok((
-                            rest,
-                            Response::MailboxData(MailboxDatum::List {
-                                name_attributes,
-                                delimiter,
-                                name,
-                            }),
-                        )) => {
-                            lines = rest;
-                            if let Some(cur_name) = current_name {
-                                names.push((cur_name, current_mailbox));
-                                current_mailbox = None;
-                            }
-                            current_name = Some(Name {
-                                attributes: name_attributes,
-                                delimiter,
-                                name,
-                            });
-                        }
-                        Ok((
-                            rest,
-                            Response::MailboxData(MailboxDatum::Status { mailbox: _, status }),
-                        )) => {
-                            lines = rest;
-                            let mut mb = Mailbox::default();
-                            for attr in status {
-                                match attr {
-                                    StatusAttribute::HighestModSeq(v) => {
-                                        mb.highest_mod_seq = Some(v)
-                                    }
-                                    StatusAttribute::Messages(v) => mb.exists = v,
-                                    StatusAttribute::Recent(v) => mb.recent = v,
-                                    StatusAttribute::UidNext(v) => mb.uid_next = Some(v),
-                                    StatusAttribute::UidValidity(v) => mb.uid_validity = Some(v),
-                                    StatusAttribute::Unseen(v) => mb.unseen = Some(v),
-                                    _ => {} // needed because StatusAttribute is #[non_exhaustive]
-                                }
-                            }
-                            current_mailbox = Some(mb);
-                        }
-                        Ok((rest, resp)) => {
-                            lines = rest;
-                            if let Some(unhandled) = try_handle_unilateral(resp, unsolicited) {
-                                return Err(unhandled.into());
-                            }
-                        }
-                        Err(_) => {
-                            return Err(Error::Parse(ParseError::Invalid(lines.to_vec())));
-                        }
-                    }
-                }
+    pub fn len(&self) -> usize { panic!("STUB: not implemented") }
 
-                Ok(names)
-            },
-        }
-        .try_build()
-    }
+    pub fn is_empty(&self) -> bool { panic!("STUB: not implemented") }
 
-    /// Iterate over the contained elements
-    pub fn iter(&self) -> Iter<'_, (Name<'_>, Option<Mailbox>)> {
-        self.borrow_extended_names().iter()
-    }
-
-    /// Get the number of elements in this container.
-    pub fn len(&self) -> usize {
-        self.borrow_extended_names().len()
-    }
-
-    /// Return true of there are no elements in the container.
-    pub fn is_empty(&self) -> bool {
-        self.borrow_extended_names().is_empty()
-    }
-
-    /// Get the element at the given index
-    pub fn get(&self, index: usize) -> Option<&(Name<'_>, Option<Mailbox>)> {
-        self.borrow_extended_names().get(index)
-    }
+    pub fn get(&self, index: usize) -> Option<&(Name<'_>, Option<Mailbox>)> { panic!("STUB: not implemented") }
 }
 
 impl<T: Read + Write> Session<T> {
-    /// The [extended `LIST` command](https://tools.ietf.org/html/rfc5819.html#section-2) returns
-    /// a subset of names from the complete set of all names available to the client. Each name
-    /// _should_ be paired with a STATUS response, though the server _may_ drop it if it encounters
-    /// problems looking up the required information.
-    ///
-    /// This version of the command is also often referred to as `LIST-STATUS` command, as that is
-    /// the name of the extension and it is a combination of the two.
-    ///
-    /// The `reference_name` and `mailbox_pattern` arguments have the same semantics as they do in
-    /// [`Session::list`].
-    ///
-    /// The `data_items` argument has the same semantics as it does in [`Session::status`].
+    
     pub fn list_status(
         &mut self,
         reference_name: Option<&str>,
         mailbox_pattern: Option<&str>,
         data_items: &str,
-    ) -> Result<ExtendedNames> {
-        let reference = validate_str("LIST-STATUS", "reference", reference_name.unwrap_or(""))?;
-        let lines = self.run_command_and_read_response(format!(
-            "LIST {} {} RETURN (STATUS {})",
-            &reference,
-            mailbox_pattern.unwrap_or("\"\""),
-            data_items
-        ))?;
-        ExtendedNames::parse(lines, &mut self.unsolicited_responses)
-    }
+    ) -> Result<ExtendedNames> { panic!("STUB: not implemented") }
 }
 
 #[cfg(test)]

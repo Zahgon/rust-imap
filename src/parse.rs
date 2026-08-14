@@ -13,16 +13,7 @@ lazy_static! {
     static ref AUTH_RESP_REGEX: Regex = Regex::new("^\\+ (.*)\r\n").unwrap();
 }
 
-pub fn parse_authenticate_response(line: &str) -> Result<&str> {
-    if let Some(cap) = AUTH_RESP_REGEX.captures_iter(line).next() {
-        let data = cap.get(1).map(|x| x.as_str()).unwrap_or("");
-        return Ok(data);
-    }
-    Err(Error::Parse(ParseError::Authentication(
-        line.to_string(),
-        None,
-    )))
-}
+pub fn parse_authenticate_response(line: &str) -> Result<&str> { panic!("STUB: not implemented") }
 
 pub(crate) enum MapOrNot<'a, T> {
     Map(T),
@@ -32,8 +23,6 @@ pub(crate) enum MapOrNot<'a, T> {
     Ignore,
 }
 
-/// Parse many `T` Responses with `F` and extend `into` with them.
-/// Responses other than `T` go into the `unsolicited` channel.
 pub(crate) fn parse_many_into<'input, T, F>(
     input: &'input [u8],
     into: &mut impl Extend<T>,
@@ -42,26 +31,7 @@ pub(crate) fn parse_many_into<'input, T, F>(
 ) -> Result<()>
 where
     F: FnMut(Response<'input>) -> Result<MapOrNot<'input, T>>,
-{
-    let mut other = Vec::new();
-
-    parse_many_into2::<_, (), _, _, _>(
-        input,
-        into,
-        &mut other,
-        unsolicited,
-        |response| match map(response)? {
-            MapOrNot::Map(t) => Ok(MapOrNot2::Map1(t)),
-            MapOrNot::MapVec(t) => Ok(MapOrNot2::MapVec1(t)),
-            MapOrNot::Not(t) => Ok(MapOrNot2::Not(t)),
-            MapOrNot::Ignore => Ok(MapOrNot2::Ignore),
-        },
-    )?;
-
-    assert_eq!(other.len(), 0);
-
-    Ok(())
-}
+{ panic!("STUB: not implemented") }
 
 pub(crate) enum MapOrNot2<'a, T, U> {
     Map1(T),
@@ -73,8 +43,6 @@ pub(crate) enum MapOrNot2<'a, T, U> {
     Ignore,
 }
 
-/// Parse many `T` or `U` Responses with `F` and extend `into1` or `into2` with them.
-/// Responses other than `T` or `U` go into the `unsolicited` channel.
 pub(crate) fn parse_many_into2<'input, T, U, F, IU, IT>(
     input: &'input [u8],
     into1: &mut IT,
@@ -86,36 +54,7 @@ where
     IT: Extend<T>,
     IU: Extend<U>,
     F: FnMut(Response<'input>) -> Result<MapOrNot2<'input, T, U>>,
-{
-    let mut lines = input;
-    loop {
-        if lines.is_empty() {
-            break Ok(());
-        }
-
-        match imap_proto::parser::parse_response(lines) {
-            Ok((rest, resp)) => {
-                lines = rest;
-
-                match map(resp)? {
-                    MapOrNot2::Map1(t) => into1.extend(std::iter::once(t)),
-                    MapOrNot2::Map2(t) => into2.extend(std::iter::once(t)),
-                    MapOrNot2::MapVec1(t) => into1.extend(t),
-                    MapOrNot2::MapVec2(t) => into2.extend(t),
-                    MapOrNot2::Not(resp) => match try_handle_unilateral(resp, unsolicited) {
-                        Some(Response::Fetch(..)) => continue,
-                        Some(resp) => break Err(resp.into()),
-                        None => {}
-                    },
-                    MapOrNot2::Ignore => continue,
-                }
-            }
-            _ => {
-                break Err(Error::Parse(ParseError::Invalid(lines.to_vec())));
-            }
-        }
-    }
-}
+{ panic!("STUB: not implemented") }
 
 fn parse_until_done_internal<'input, T, F>(
     input: &'input [u8],
@@ -125,22 +64,8 @@ fn parse_until_done_internal<'input, T, F>(
 ) -> Result<Option<T>>
 where
     F: FnMut(Response<'input>) -> Result<MapOrNot<'input, T>>,
-{
-    let mut temp_output = Vec::<T>::new();
+{ panic!("STUB: not implemented") }
 
-    parse_many_into(input, &mut temp_output, unsolicited, map)?;
-
-    match temp_output.len() {
-        1 => Ok(Some(temp_output.remove(0))),
-        0 if optional => Ok(None),
-        _ => Err(Error::Parse(ParseError::Invalid(input.to_vec()))),
-    }
-}
-
-/// Parse and return an optional single `T` Response with `F`.
-/// Responses other than `T` go into the `unsolicited` channel.
-///
-/// If more than one `T` are found then [`Error::Parse`] is returned
 pub(crate) fn parse_until_done_optional<'input, T, F>(
     input: &'input [u8],
     unsolicited: &mut VecDeque<UnsolicitedResponse>,
@@ -148,14 +73,8 @@ pub(crate) fn parse_until_done_optional<'input, T, F>(
 ) -> Result<Option<T>>
 where
     F: FnMut(Response<'input>) -> Result<MapOrNot<'input, T>>,
-{
-    parse_until_done_internal(input, true, unsolicited, map)
-}
+{ panic!("STUB: not implemented") }
 
-/// Parse and return an expected single `T` Response with `F`.
-/// Responses other than `T` go into the `unsolicited` channel.
-///
-/// If zero or more than one `T` are found then [`Error::Parse`] is returned.
 pub(crate) fn parse_until_done<'input, T, F>(
     input: &'input [u8],
     unsolicited: &mut VecDeque<UnsolicitedResponse>,
@@ -163,332 +82,53 @@ pub(crate) fn parse_until_done<'input, T, F>(
 ) -> Result<T>
 where
     F: FnMut(Response<'input>) -> Result<MapOrNot<'input, T>>,
-{
-    parse_until_done_internal(input, false, unsolicited, map).map(|e| {
-        e.expect("optional = false, so Err(Invalid) would be returned instead of Ok(None)")
-    })
-}
+{ panic!("STUB: not implemented") }
 
 pub fn parse_expunge(
     lines: Vec<u8>,
     unsolicited: &mut VecDeque<UnsolicitedResponse>,
-) -> Result<Deleted> {
-    let mut lines: &[u8] = &lines;
-    let mut expunged = Vec::new();
-    let mut vanished = Vec::new();
-    let mut mod_seq: Option<u64> = None;
-
-    loop {
-        if lines.is_empty() {
-            break;
-        }
-
-        match imap_proto::parser::parse_response(lines) {
-            Ok((rest, Response::Done { status, code, .. })) => {
-                assert_eq!(status, imap_proto::Status::Ok);
-                lines = rest;
-                if let Some(ResponseCode::HighestModSeq(ms)) = code {
-                    mod_seq = Some(ms);
-                };
-            }
-            Ok((rest, Response::Expunge(seq))) => {
-                lines = rest;
-                expunged.push(seq);
-            }
-            Ok((rest, Response::Vanished { earlier: _, uids })) => {
-                lines = rest;
-                vanished.extend(uids);
-            }
-            Ok((rest, data)) => {
-                lines = rest;
-                if let Some(resp) = try_handle_unilateral(data, unsolicited) {
-                    return Err(resp.into());
-                }
-            }
-            _ => {
-                return Err(Error::Parse(ParseError::Invalid(lines.to_vec())));
-            }
-        }
-    }
-
-    // If the server sends a VANISHED response then they must only send VANISHED
-    // in lieu of EXPUNGE responses for the rest of this connection, so it is
-    // always one or the other.
-    // https://tools.ietf.org/html/rfc7162#section-3.2.10
-    if !vanished.is_empty() {
-        Ok(Deleted::from_vanished(vanished, mod_seq))
-    } else {
-        Ok(Deleted::from_expunged(expunged, mod_seq))
-    }
-}
+) -> Result<Deleted> { panic!("STUB: not implemented") }
 
 pub fn parse_append(
     mut lines: &[u8],
     unsolicited: &mut VecDeque<UnsolicitedResponse>,
-) -> Result<Appended> {
-    let mut appended = Appended::default();
+) -> Result<Appended> { panic!("STUB: not implemented") }
 
-    loop {
-        match imap_proto::parser::parse_response(lines) {
-            Ok((rest, Response::Done { status, code, .. })) => {
-                lines = rest;
-                assert_eq!(status, imap_proto::Status::Ok);
-
-                if let Some(ResponseCode::AppendUid(validity, uids)) = code {
-                    appended.uid_validity = Some(validity);
-                    appended.uids = Some(uids);
-                }
-            }
-            Ok((rest, data)) => {
-                lines = rest;
-                if let Some(resp) = try_handle_unilateral(data, unsolicited) {
-                    break Err(resp.into());
-                }
-            }
-            _ => {
-                return Err(Error::Parse(ParseError::Invalid(lines.to_vec())));
-            }
-        }
-
-        if lines.is_empty() {
-            break Ok(appended);
-        }
-    }
-}
-
-pub fn parse_noop(lines: Vec<u8>, unsolicited: &mut VecDeque<UnsolicitedResponse>) -> Result<()> {
-    let mut lines: &[u8] = &lines;
-
-    loop {
-        if lines.is_empty() {
-            break Ok(());
-        }
-
-        match imap_proto::parser::parse_response(lines) {
-            Ok((rest, data)) => {
-                lines = rest;
-                if let Some(resp) = try_handle_unilateral(data, unsolicited) {
-                    break Err(resp.into());
-                }
-            }
-            _ => {
-                break Err(Error::Parse(ParseError::Invalid(lines.to_vec())));
-            }
-        }
-    }
-}
+pub fn parse_noop(lines: Vec<u8>, unsolicited: &mut VecDeque<UnsolicitedResponse>) -> Result<()> { panic!("STUB: not implemented") }
 
 pub fn parse_mailbox(
     mut lines: &[u8],
     unsolicited: &mut VecDeque<UnsolicitedResponse>,
-) -> Result<Mailbox> {
-    let mut mailbox = Mailbox::default();
-
-    loop {
-        match imap_proto::parser::parse_response(lines) {
-            Ok((rest, Response::Done { status, code, .. })) => {
-                assert!(rest.is_empty());
-                lines = rest;
-
-                // We wouldn't get to parsing if this wasn't an Ok response.
-                assert_eq!(status, imap_proto::Status::Ok);
-
-                if let Some(ResponseCode::ReadOnly) = code {
-                    mailbox.is_read_only = true;
-                }
-            }
-            Ok((rest, Response::Data { status, code, .. })) => {
-                lines = rest;
-
-                if let imap_proto::Status::Ok = status {
-                } else {
-                    // how can this happen for a Response::Data?
-                    unreachable!();
-                }
-
-                match code {
-                    Some(ResponseCode::HighestModSeq(seq)) => {
-                        mailbox.highest_mod_seq = Some(seq);
-                    }
-                    Some(ResponseCode::UidValidity(uid)) => {
-                        mailbox.uid_validity = Some(uid);
-                    }
-                    Some(ResponseCode::UidNext(unext)) => {
-                        mailbox.uid_next = Some(unext);
-                    }
-                    Some(ResponseCode::Unseen(n)) => {
-                        mailbox.unseen = Some(n);
-                    }
-                    Some(ResponseCode::PermanentFlags(flags)) => {
-                        mailbox.permanent_flags.extend(Flag::from_strs(flags));
-                    }
-                    _ => {}
-                }
-            }
-            Ok((rest, Response::MailboxData(m))) => {
-                lines = rest;
-
-                match m {
-                    MailboxDatum::Status { mailbox, status } => {
-                        unsolicited.push_back(UnsolicitedResponse::Status {
-                            mailbox: mailbox.into(),
-                            attributes: status,
-                        })
-                    }
-                    MailboxDatum::Exists(e) => {
-                        mailbox.exists = e;
-                    }
-                    MailboxDatum::Recent(r) => {
-                        mailbox.recent = r;
-                    }
-                    MailboxDatum::Flags(flags) => {
-                        mailbox.flags.extend(Flag::from_strs(flags));
-                    }
-                    _ => {}
-                }
-            }
-            Ok((rest, Response::Expunge(n))) => {
-                lines = rest;
-                unsolicited.push_back(UnsolicitedResponse::Expunge(n))
-            }
-            Ok((_, resp)) => {
-                break Err(resp.into());
-            }
-            _ => {
-                break Err(Error::Parse(ParseError::Invalid(lines.to_vec())));
-            }
-        }
-
-        if lines.is_empty() {
-            break Ok(mailbox);
-        }
-    }
-}
+) -> Result<Mailbox> { panic!("STUB: not implemented") }
 
 pub fn parse_status(
     mut lines: &[u8],
     mailbox_name: &str,
     unsolicited: &mut VecDeque<UnsolicitedResponse>,
-) -> Result<Mailbox> {
-    let mut mailbox = Mailbox::default();
-    let mut got_anything = false;
-    while !lines.is_empty() {
-        match imap_proto::parser::parse_response(lines) {
-            Ok((
-                rest,
-                Response::MailboxData(MailboxDatum::Status {
-                    mailbox: their_mailbox_name,
-                    status,
-                }),
-            )) if their_mailbox_name == mailbox_name => {
-                lines = rest;
-                got_anything = true;
-                for attr in status {
-                    match attr {
-                        StatusAttribute::HighestModSeq(v) => mailbox.highest_mod_seq = Some(v),
-                        StatusAttribute::Messages(v) => mailbox.exists = v,
-                        StatusAttribute::Recent(v) => mailbox.recent = v,
-                        StatusAttribute::UidNext(v) => mailbox.uid_next = Some(v),
-                        StatusAttribute::UidValidity(v) => mailbox.uid_validity = Some(v),
-                        StatusAttribute::Unseen(v) => mailbox.unseen = Some(v),
-                        _ => {} // needed because StatusAttribute is #[non_exhaustive]
-                    }
-                }
-            }
-            Ok((rest, data)) => {
-                lines = rest;
-                if let Some(resp) = try_handle_unilateral(data, unsolicited) {
-                    return Err(resp.into());
-                }
-            }
-            _ => {
-                return Err(Error::Parse(ParseError::Invalid(lines.to_vec())));
-            }
-        }
-    }
-    if !got_anything {
-        return Err(Error::MissingStatusResponse);
-    }
-    Ok(mailbox)
-}
+) -> Result<Mailbox> { panic!("STUB: not implemented") }
 
 fn parse_ids_with<T: Extend<u32>>(
     lines: &[u8],
     unsolicited: &mut VecDeque<UnsolicitedResponse>,
     mut collection: T,
-) -> Result<T> {
-    let mut lines = lines;
-    loop {
-        if lines.is_empty() {
-            break Ok(collection);
-        }
-
-        match imap_proto::parser::parse_response(lines) {
-            Ok((rest, Response::MailboxData(MailboxDatum::Search(c)))) => {
-                lines = rest;
-                collection.extend(c);
-            }
-            Ok((rest, Response::MailboxData(MailboxDatum::Sort(c)))) => {
-                lines = rest;
-                collection.extend(c);
-            }
-            Ok((rest, data)) => {
-                lines = rest;
-                if let Some(resp) = try_handle_unilateral(data, unsolicited) {
-                    break Err(resp.into());
-                }
-            }
-            _ => {
-                break Err(Error::Parse(ParseError::Invalid(lines.to_vec())));
-            }
-        }
-    }
-}
+) -> Result<T> { panic!("STUB: not implemented") }
 
 pub fn parse_id_set(
     lines: &[u8],
     unsolicited: &mut VecDeque<UnsolicitedResponse>,
-) -> Result<HashSet<u32>> {
-    parse_ids_with(lines, unsolicited, HashSet::new())
-}
+) -> Result<HashSet<u32>> { panic!("STUB: not implemented") }
 
 pub fn parse_id_seq(
     lines: &[u8],
     unsolicited: &mut VecDeque<UnsolicitedResponse>,
-) -> Result<Vec<u32>> {
-    parse_ids_with(lines, unsolicited, Vec::new())
-}
+) -> Result<Vec<u32>> { panic!("STUB: not implemented") }
 
-/// Parse a single unsolicited response from IDLE responses.
-pub fn parse_idle(lines: &[u8]) -> (&[u8], Option<Result<UnsolicitedResponse>>) {
-    match imap_proto::parser::parse_response(lines) {
-        Ok((rest, response)) => match UnsolicitedResponse::try_from(response) {
-            Ok(unsolicited) => (rest, Some(Ok(unsolicited))),
-            Err(res) => (rest, Some(Err(res.into()))),
-        },
-        Err(nom::Err::Incomplete(_)) => (lines, None),
-        Err(_) => (
-            lines,
-            Some(Err(Error::Parse(ParseError::Invalid(lines.to_vec())))),
-        ),
-    }
-}
+pub fn parse_idle(lines: &[u8]) -> (&[u8], Option<Result<UnsolicitedResponse>>) { panic!("STUB: not implemented") }
 
-// Check if this is simply a unilateral server response (see Section 7 of RFC 3501).
-//
-// Returns `None` if the response was handled, `Some(res)` if not.
 pub(crate) fn try_handle_unilateral<'a>(
     res: Response<'a>,
     unsolicited: &mut VecDeque<UnsolicitedResponse>,
-) -> Option<Response<'a>> {
-    match UnsolicitedResponse::try_from(res) {
-        Ok(response) => {
-            unsolicited.push_back(response);
-            None
-        }
-        Err(unhandled) => Some(unhandled),
-    }
-}
+) -> Option<Response<'a>> { panic!("STUB: not implemented") }
 
 #[cfg(test)]
 mod tests {
@@ -507,7 +147,7 @@ mod tests {
         let lines = b"* CAPABILITY IMAP4rev1 STARTTLS AUTH=GSSAPI LOGINDISABLED\r\n";
         let mut queue = VecDeque::new();
         let capabilities = Capabilities::parse(lines.to_vec(), &mut queue).unwrap();
-        // shouldn't be any unexpected responses parsed
+        
         assert_eq!(queue.pop_front(), None);
         assert_eq!(capabilities.len(), 4);
         for e in expected_capabilities {
@@ -517,7 +157,7 @@ mod tests {
 
     #[test]
     fn parse_capability_case_insensitive_test() {
-        // Test that "IMAP4REV1" (instead of "IMAP4rev1") is accepted
+        
         let expected_capabilities = vec![
             Capability::Imap4rev1,
             Capability::Atom(Cow::Borrowed("STARTTLS")),
@@ -525,7 +165,7 @@ mod tests {
         let lines = b"* CAPABILITY IMAP4REV1 STARTTLS\r\n";
         let mut queue = VecDeque::new();
         let capabilities = Capabilities::parse(lines.to_vec(), &mut queue).unwrap();
-        // shouldn't be any unexpected responses parsed
+        
         assert_eq!(queue.pop_front(), None);
         assert_eq!(capabilities.len(), 2);
         for e in expected_capabilities {
@@ -592,7 +232,7 @@ mod tests {
 
     #[test]
     fn parse_fetches_w_unilateral() {
-        // https://github.com/mattnenterprise/rust-imap/issues/81
+        
         let lines = b"\
             * 37 FETCH (UID 74)\r\n\
             * 1 RECENT\r\n";
@@ -607,9 +247,7 @@ mod tests {
 
     #[test]
     fn parse_fetches_w_dovecot_info() {
-        // Dovecot will sometimes send informational unsolicited
-        // OK messages while performing long operations.
-        // * OK Searched 91% of the mailbox, ETA 0:01
+        
         let lines = b"\
             * OK Searched 91% of the mailbox, ETA 0:01\r\n\
             * 37 FETCH (UID 74)\r\n";
@@ -752,27 +390,20 @@ mod tests {
 
     #[test]
     fn parse_vanished_test() {
-        // VANISHED can appear if the user has enabled QRESYNC (RFC 7162), in response to
-        // SELECT/EXAMINE (QRESYNC); UID FETCH (VANISHED); or EXPUNGE commands. In the first
-        // two cases the VANISHED response will be a different type than expected
-        // and so goes into the unsolicited responses channel.
+        
         let lines = b"* VANISHED 3\r\n";
         let mut queue = VecDeque::new();
         let resp = parse_expunge(lines.to_vec(), &mut queue).unwrap();
 
-        // Should be not empty, and have no seqs
         assert!(!resp.is_empty());
         assert_eq!(None, resp.seqs().next());
 
-        // Should have one UID response
         let mut uids = resp.uids();
         assert_eq!(Some(3), uids.next());
         assert_eq!(None, uids.next());
 
-        // Should be nothing in the unsolicited responses channel
         assert_eq!(queue.pop_front(), None);
 
-        // Test VANISHED mixed with FETCH
         let lines = b"* VANISHED (EARLIER) 3:8,12,50:60\r\n\
                       * 49 FETCH (UID 117 FLAGS (\\Seen \\Answered) MODSEQ (90060115194045001))\r\n";
 
@@ -802,19 +433,14 @@ mod tests {
 
     #[test]
     fn parse_expunged_mod_seq_test() {
-        // VANISHED can appear if the user has enabled QRESYNC (RFC 7162), in response to
-        // SELECT/EXAMINE (QRESYNC); UID FETCH (VANISHED); or EXPUNGE commands. In the latter
-        // case, the VANISHED responses will be parsed with the response and the list of
-        // expunged message is included in the returned struct.
+        
         let mut queue = VecDeque::new();
 
-        // Test VANISHED mixed with FETCH
         let lines = b"* VANISHED 3:5,12\r\n\
                       B202 OK [HIGHESTMODSEQ 20010715194045319] expunged\r\n";
 
         let deleted = parse_expunge(lines.to_vec(), &mut queue).unwrap();
 
-        // No unsolicited responses, they are aggregated in the returned type
         assert_eq!(queue.pop_front(), None);
 
         assert_eq!(deleted.mod_seq, Some(20010715194045319));
@@ -828,10 +454,7 @@ mod tests {
 
     #[test]
     fn parse_append_uid() {
-        // If the user has enabled UIDPLUS (RFC 4315), the response contains an APPENDUID
-        // response code followed by the UIDVALIDITY of the destination mailbox and the
-        // UID assigned to the appended message in the destination mailbox.
-        // If the MULTIAPPEND extension is also used, there can be multiple UIDs.
+        
         let lines = b"A003 OK [APPENDUID 38505 3955] APPEND completed\r\n";
         let mut queue = VecDeque::new();
         let resp = parse_append(lines, &mut queue).unwrap();
@@ -850,10 +473,7 @@ mod tests {
 
     #[test]
     fn parse_multiappend_uid() {
-        // If the user has enabled UIDPLUS (RFC 4315), the response contains an APPENDUID
-        // response code followed by the UIDVALIDITY of the destination mailbox and the
-        // UID assigned to the appended message in the destination mailbox.
-        // If the MULTIAPPEND extension is also used, there can be multiple UIDs.
+        
         let lines = b"A003 OK [APPENDUID 38505 3955:3957] APPEND completed\r\n";
         let mut queue = VecDeque::new();
         let resp = parse_append(lines, &mut queue).unwrap();
